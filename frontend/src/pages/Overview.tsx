@@ -27,7 +27,6 @@ export default function Overview({ eid }: { eid: number }) {
         <div className="tile hot"><div className="v">{s.compromised ?? 0}</div><div className="k">With access obtained</div></div>
         <div className="tile"><div className="v">{s.beacons ?? 0}</div><div className="k">Beacon / SSH sessions</div></div>
         <div className="tile"><div className="v">{s.events ?? 0}</div><div className="k">Timeline events</div></div>
-        <div className="tile"><div className="v">{s.commands ?? 0}</div><div className="k">Terminal commands</div></div>
         <div className="tile"><div className="v">{s.sources ?? 0}</div><div className="k">Log files{s.pending ? ` · ${s.pending} queued` : ""}</div></div>
       </div>
       <div className="grid2">

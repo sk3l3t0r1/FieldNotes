@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import func, select
 
-from .api import auth, commands, computers, engagements, ingest, teamservers, timeline
+from .api import auth, computers, engagements, ingest, teamservers, timeline
 from .config import settings
 from .db import SessionLocal, init_db
 from .models import User
@@ -48,7 +48,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="Fieldnotes", version="0.1.0", docs_url="/api/docs", openapi_url="/api/openapi.json",
               lifespan=lifespan)
-for r in (auth, engagements, computers, commands, timeline, ingest, teamservers):
+for r in (auth, engagements, computers, timeline, ingest, teamservers):
     app.include_router(r.router)
 
 

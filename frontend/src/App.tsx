@@ -8,7 +8,6 @@ import Overview from "./pages/Overview";
 import Computers from "./pages/Computers";
 import ComputerPage from "./pages/ComputerPage";
 import Timeline from "./pages/Timeline";
-import Commands from "./pages/Commands";
 import Ingest from "./pages/Ingest";
 import TeamServers from "./pages/TeamServers";
 import Settings from "./pages/Settings";
@@ -73,7 +72,6 @@ function EngagementRoutes() {
       <Route path="computers" element={<Computers eid={eid} />} />
       <Route path="computers/:cid" element={<ComputerPage eid={eid} />} />
       <Route path="timeline" element={<Timeline eid={eid} />} />
-      <Route path="commands" element={<Commands eid={eid} />} />
       <Route path="ingest" element={<Ingest eid={eid} />} />
       <Route path="teamservers" element={<TeamServers eid={eid} />} />
       <Route path="settings" element={<Settings eid={eid} />} />
@@ -113,7 +111,6 @@ function Sidebar({ eid }: { eid: number | null }) {
           {link("", "Overview")}
           {link("/computers", "Computers", s?.computers)}
           {link("/timeline", "Timeline", s?.events)}
-          {link("/commands", "Terminal commands", s?.commands)}
           {link("/ingest", "Ingest", s?.pending ? s.pending : s?.sources)}
           {link("/teamservers", "Team servers", s?.teamservers)}
           {link("/settings", "Settings")}

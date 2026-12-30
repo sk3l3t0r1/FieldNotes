@@ -105,7 +105,7 @@ def test_activity_log_upload_links_to_hosts():
         assert by_cmd["portscan"]["analyst_note"] == "no host yet"
 
 
-def test_terminal_csv_upload_populates_commands_and_timeline():
+def test_terminal_csv_upload_populates_timeline():
     with TestClient(app) as c:
         tok = c.post("/api/auth/login", json={"username": "admin", "password": "adminadmin"}).json()["token"]
         h = {"Authorization": f"Bearer {tok}"}
@@ -124,14 +124,15 @@ def test_terminal_csv_upload_populates_commands_and_timeline():
 
         src = c.get(f"/api/engagements/{eid}/sources", headers=h).json()[0]
         assert src["status"] == "done", src
-        assert src["stats"]["commands"] == 3
+        assert src["stats"]["timeline_events"] == 3          # commands live on the timeline now
         assert src["stats"]["linked_to_hosts"] == 2          # kali destination excluded (operator host)
 
-        cmds = c.get(f"/api/engagements/{eid}/commands", params={"include_output": True}, headers=h).json()
-        assert cmds["total"] == 3
-        whoami = next(x for x in cmds["items"] if x["command"] == "whoami /all")
-        assert whoami["computer_id"] is not None and whoami["target"] == "10.10.20.10"
-        assert whoami["shell_user"] == "corp\\jdoe"
+        # commands appear as timeline events, not a separate section
+        tl_all = c.get(f"/api/engagements/{eid}/timeline", params={"source": "terminal"}, headers=h).json()["items"]
+        assert len(tl_all) == 3
+        whoami = next(e for e in tl_all if e["command"] == "whoami /all")
+        assert whoami["computer_id"] is not None and whoami["user"] == "corp\\jdoe"
+        assert "10.10.20.10" in (whoami["message"] or "")
 
         # destination host was created and marked compromised by the successful command
         comps = {x["hostname"] or x["ips"][0]: x for x in c.get(f"/api/engagements/{eid}/computers", headers=h).json()}

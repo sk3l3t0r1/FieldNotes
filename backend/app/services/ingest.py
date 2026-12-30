@@ -255,24 +255,6 @@ def process_terminal(db: Session, eng: Engagement, sf: SourceFile) -> dict:
                 target_c.compromised = True
                 if cb.ts and (target_c.last_seen is None or cb.ts > target_c.last_seen):
                     target_c.last_seen = cb.ts
-        db.add(
-            CommandRecord(
-                engagement_id=eng.id,
-                source_file_id=sf.id,
-                computer_id=target_c.id if target_c else None,
-                operator=operator,
-                shell_host=cb.shell_host,
-                shell_user=cb.shell_user,
-                cwd=cb.cwd,
-                prompt_kind=cb.prompt_kind,
-                target=cb.target,
-                command=cb.command,
-                output=cb.output[:1_000_000],
-                ts=cb.ts,
-                ts_precision=cb.ts_precision,
-                line_no=cb.line_no,
-            )
-        )
         if cb.ts:
             h = _hash("term", sf.sha256, cb.line_no, cb.command)
             if not db.scalar(select(TimelineEvent.id).where(TimelineEvent.engagement_id == eng.id,
@@ -327,7 +309,7 @@ def process_terminal_csv(db: Session, eng: Engagement, sf: SourceFile) -> dict:
     log = terminal_csv.parse_terminal_csv(raw, base_date=base_date)
     r = Resolver(db, eng)
     operator = sf.operator  # the tester, from the upload (these rows name the account, not the operator)
-    n_cmds = n_events = linked = 0
+    n_events = linked = 0
     for row in log.rows:
         computer = None
         if row.dest:
@@ -342,26 +324,6 @@ def process_terminal_csv(db: Session, eng: Engagement, sf: SourceFile) -> dict:
                         computer.last_seen = row.start
                     if computer.first_seen is None or row.start < computer.first_seen:
                         computer.first_seen = row.start
-
-        db.add(
-            CommandRecord(
-                engagement_id=eng.id,
-                source_file_id=sf.id,
-                computer_id=computer.id if computer else None,
-                operator=operator,
-                shell_host=row.source,
-                shell_user=row.username,
-                cwd=None,
-                prompt_kind="csv",
-                target=row.dest,
-                command=row.command,
-                output=None,
-                ts=row.start,
-                ts_precision="exact",
-                line_no=row.line_no,
-            )
-        )
-        n_cmds += 1
 
         bits = []
         if row.source or row.dest:
@@ -398,7 +360,7 @@ def process_terminal_csv(db: Session, eng: Engagement, sf: SourceFile) -> dict:
             )
             n_events += 1
         db.flush()
-    stats = {"rows": len(log.rows), "commands": n_cmds, "timeline_events": n_events,
+    stats = {"rows": len(log.rows), "timeline_events": n_events,
              "linked_to_hosts": linked, "skipped": log.skipped}
     if log.warnings:
         stats["warnings"] = log.warnings

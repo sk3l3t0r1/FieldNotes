@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { api, Cmd, ComputerDetail, ComputerSummary, fmtTime, Observation, Proc, TEvent } from "../api";
+import { api, ComputerDetail, ComputerSummary, fmtTime, Observation, Proc, TEvent } from "../api";
 import { EventList } from "../EventList";
-import { Loading, Modal, Output, useLoad, useToast } from "../ui";
+import { Loading, Modal, useLoad, useToast } from "../ui";
 
-type Tab = "overview" | "processes" | "software" | "ports" | "timeline" | "commands" | "evidence";
+type Tab = "overview" | "processes" | "software" | "ports" | "timeline" | "evidence";
 
 export default function ComputerPage({ eid }: { eid: number }) {
   const cid = Number(useParams().cid);
@@ -26,7 +26,7 @@ export default function ComputerPage({ eid }: { eid: number }) {
   };
   const tabs: [Tab, string, number?][] = [
     ["overview", "Overview"], ["processes", "Processes", c.processes.length], ["software", "Software", c.software.length],
-    ["ports", "Ports", c.ports.length], ["timeline", "Timeline"], ["commands", "Commands"], ["evidence", "Evidence"],
+    ["ports", "Ports", c.ports.length], ["timeline", "Timeline"], ["evidence", "Evidence"],
   ];
   return (
     <div className="page">
@@ -56,7 +56,6 @@ export default function ComputerPage({ eid }: { eid: number }) {
       {tab === "software" && <SoftwareTab c={c} />}
       {tab === "ports" && <PortsTab c={c} />}
       {tab === "timeline" && <HostTimeline eid={eid} cid={cid} />}
-      {tab === "commands" && <HostCommands cid={cid} />}
       {tab === "evidence" && <Evidence cid={cid} />}
       {merging && <MergeModal eid={eid} c={c} onClose={() => { setMerging(false); reload(); }} />}
     </div>
@@ -257,27 +256,6 @@ function HostTimeline({ eid, cid }: { eid: number; cid: number }) {
   if (!data) return <Loading />;
   if (!data.length) return <div className="panel empty">No timeline events linked to this host.</div>;
   return <EventList eid={eid} events={data} showHost={false} onChange={(ne) => setData(data.map((x) => (x.id === ne.id ? ne : x)))} />;
-}
-
-function HostCommands({ cid }: { cid: number }) {
-  const { data } = useLoad(() => api<Cmd[]>(`/api/computers/${cid}/commands`), [cid]);
-  const [open, setOpen] = useState<number | null>(null);
-  if (!data) return <Loading />;
-  if (!data.length) return <div className="panel empty">No terminal commands were run on this host.</div>;
-  return (
-    <div className="panel table-wrap">
-      <table>
-        <thead><tr><th>Time (UTC)</th><th>Operator</th><th>Shell</th><th>Command</th></tr></thead>
-        <tbody>{data.map((c) => (
-          <tr key={c.id} className="clickable" onClick={() => setOpen(open === c.id ? null : c.id)}>
-            <td className="mono muted" style={{ whiteSpace: "nowrap" }}>{fmtTime(c.ts)}{c.ts_precision === "estimated" ? "~" : ""}</td>
-            <td className="muted">{c.operator}</td><td className="muted">{c.prompt_kind}</td>
-            <td><span className="mono">{c.command}</span>{open === c.id && c.output && <Output text={c.output} />}</td>
-          </tr>
-        ))}</tbody>
-      </table>
-    </div>
-  );
 }
 
 function Evidence({ cid }: { cid: number }) {

@@ -179,15 +179,6 @@ def computer_timeline(cid: int, _: User = Depends(current_user), db: Session = D
     return [event_dict(e) for e in rows]
 
 
-@router.get("/computers/{cid}/commands")
-def computer_commands(cid: int, _: User = Depends(current_user), db: Session = Depends(get_db)):
-    from .commands import cmd_dict
-
-    rows = db.scalars(select(CommandRecord).where(CommandRecord.computer_id == cid)
-                      .order_by(CommandRecord.ts, CommandRecord.id)).all()
-    return [cmd_dict(c) for c in rows]
-
-
 @router.patch("/computers/{cid}")
 def patch_computer(cid: int, body: ComputerPatch, _: User = Depends(current_user), db: Session = Depends(get_db)):
     c = get_computer(db, cid)

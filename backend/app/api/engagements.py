@@ -86,7 +86,6 @@ def get_one(eid: int, _: User = Depends(current_user), db: Session = Depends(get
         "compromised": db.scalar(select(func.count(Computer.id)).where(Computer.engagement_id == eid,
                                                                        Computer.compromised.is_(True))),
         "events": db.scalar(select(func.count(TimelineEvent.id)).where(TimelineEvent.engagement_id == eid)),
-        "commands": db.scalar(select(func.count(CommandRecord.id)).where(CommandRecord.engagement_id == eid)),
         "beacons": db.scalar(select(func.count(Beacon.id)).where(Beacon.engagement_id == eid)),
         "sources": db.scalar(select(func.count(SourceFile.id)).where(SourceFile.engagement_id == eid)),
         "teamservers": db.scalar(select(func.count(TeamServer.id)).where(TeamServer.engagement_id == eid)),
