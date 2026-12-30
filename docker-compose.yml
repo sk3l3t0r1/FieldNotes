@@ -1,0 +1,75 @@
+# Fieldnotes - self-hosted, no outbound connections required.
+#   ./scripts/setup.sh        (first time: writes .env, prepares ./data)
+#   docker compose up -d
+name: fieldnotes
+
+x-app: &app
+  image: fieldnotes:${FIELDNOTES_VERSION:-latest}
+  build: .
+  env_file: .env
+  environment:
+    FIELDNOTES_DATABASE_URL: postgresql+psycopg://fieldnotes:${POSTGRES_PASSWORD}@db:5432/fieldnotes
+    FIELDNOTES_INBOX_DISPLAY_PATH: ${FIELDNOTES_INBOX_HOST_PATH:-./data/inbox}
+  volumes:
+    - ./data:/data
+  depends_on:
+    db:
+      condition: service_healthy
+  restart: unless-stopped
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: fieldnotes
+      POSTGRES_USER: fieldnotes
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fieldnotes -d fieldnotes"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  app:
+    <<: *app
+    # Generous start period: on a reboot the database can take a while, and the
+    # app exits if it cannot connect. Without this it is marked unhealthy before
+    # it has had a fair chance, which also blocks the worker from starting.
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/api/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+
+  worker:
+    <<: *app
+    command: ["python", "-m", "app.worker"]
+    healthcheck:
+      disable: true
+    depends_on:
+      app:
+        condition: service_healthy   # app creates the schema first
+
+  # HTTPS in front of the app. "tls internal" uses Caddy's own local CA, so
+  # no internet access is needed. Swap in your own cert in deploy/Caddyfile.
+  proxy:
+    image: caddy:2-alpine
+    ports:
+      - "${FIELDNOTES_HTTPS_PORT:-443}:443"
+      - "${FIELDNOTES_HTTP_PORT:-80}:80"
+    environment:
+      FIELDNOTES_HOSTNAME: ${FIELDNOTES_HOSTNAME:-fieldnotes.local}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on:
+      - app
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  caddy_data:

@@ -1,0 +1,14 @@
+.env
+data/
+backups/
+dist/
+node_modules/
+frontend/dist/
+__pycache__/
+*.pyc
+*.db
+*.db-*
+.pytest_cache/
+.env.backup
+.env.*
+!.env.example

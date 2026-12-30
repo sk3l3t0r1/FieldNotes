@@ -1,0 +1,10 @@
+.env
+data
+backups
+dist
+**/node_modules
+frontend/dist
+**/__pycache__
+**/*.db
+backend/tests
+.git
