@@ -312,7 +312,8 @@ def process_terminal_csv(db: Session, eng: Engagement, sf: SourceFile) -> dict:
     n_events = linked = 0
     for row in log.rows:
         computer = None
-        if row.dest:
+        is_local = bool(row.dest) and row.dest.strip().lower() in terminal_csv.LOCAL_DEST
+        if row.dest and not is_local:
             ids = Subject(ips=[row.dest]) if useful_ip(row.dest) else Subject(hostname=row.dest)
             if not r.is_operator(ids):
                 computer = r.resolve(ids, create=True)

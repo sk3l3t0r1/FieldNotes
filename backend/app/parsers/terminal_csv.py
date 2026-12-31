@@ -33,6 +33,17 @@ _FIELD_ALIASES: dict[str, set[str]] = {
 }
 
 
+# Column order for a headerless file (your tool exports rows with no header line).
+POSITIONAL = ["start", "end", "source", "dest", "username", "command", "status"]
+# Destination values that mean "ran on the operator's own box" - no host to link.
+LOCAL_DEST = {"local", "localhost", "127.0.0.1", "-", "n/a", "none", "self", ""}
+
+
+def _is_data_row(fields: list[str]) -> bool:
+    """A headerless first line: begins with a timestamp and has enough columns."""
+    return len(fields) >= 6 and _parse_dt(fields[0]) is not None
+
+
 def _header_map(headers: list[str]) -> dict[int, str]:
     out: dict[int, str] = {}
     for i, h in enumerate(headers):
@@ -45,16 +56,18 @@ def _header_map(headers: list[str]) -> dict[int, str]:
 
 
 def looks_like_terminal_csv(text: str) -> bool:
-    lines = text.splitlines()
+    lines = text.lstrip("\ufeff").splitlines()
     if not lines:
         return False
     delim = _sniff(text)
-    cols = set(_header_map(next(csv.reader([lines[0]], delimiter=delim), [])).values())
-    # The signature that separates this from the activity/deconfliction log is a
-    # 'destination' column plus a command, and no 'deconflicted' column.
+    first = next(csv.reader([lines[0]], delimiter=delim), [])
     if "deconflicted" in _norm(lines[0]):
-        return False
-    return "start" in cols and "command" in cols and "dest" in cols and bool(cols & {"username", "status", "source"})
+        return False  # that is an activity/deconfliction log, not a terminal CSV
+    cols = set(_header_map(first).values())
+    if "start" in cols and "command" in cols and "dest" in cols and bool(cols & {"username", "status", "source"}):
+        return True
+    # Headerless export: the first line is already a data row in the fixed order.
+    return _is_data_row(first)
 
 
 _OK = {"success", "successful", "ok", "pass", "passed", "done", "complete", "completed", "0", "true", "yes", "y"}
@@ -103,12 +116,22 @@ def parse_terminal_csv(text: str, base_date=None, default_tz=timezone.utc) -> Te
     if not reader:
         return log
     cols = _header_map(reader[0])
-    if "start" not in cols.values() or "command" not in cols.values():
-        log.warnings.append("Need at least a start-time and a command column; nothing imported.")
+    if "start" in cols.values() and "command" in cols.values():
+        data_rows = reader[1:]
+        first_line_no = 2
+    elif _is_data_row(reader[0]):
+        # No header row: map columns by position in the fixed export order.
+        cols = {i: POSITIONAL[i] for i in range(min(len(reader[0]), len(POSITIONAL)))}
+        data_rows = reader
+        first_line_no = 1
+    else:
+        log.warnings.append("No usable columns. Provide a header row with start-time and command, "
+                            "or rows beginning with a timestamp in the order "
+                            "start,end,source,destination,username,command,status.")
         return log
 
     running_date = base_date
-    for n, row in enumerate(reader[1:], start=2):
+    for n, row in enumerate(data_rows, start=first_line_no):
         if not any(cell.strip() for cell in row):
             continue
         rec: dict[str, str] = {}
