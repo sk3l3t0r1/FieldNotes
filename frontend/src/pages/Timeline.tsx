@@ -15,6 +15,7 @@ export default function Timeline({ eid }: { eid: number }) {
   const [source, setSource] = useState("");
   const [flagged, setFlagged] = useState(false);
   const [hideEst, setHideEst] = useState(false);
+  const [order, setOrder] = useState<"asc" | "desc">("asc");
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
   const [items, setItems] = useState<TEvent[]>([]);
@@ -33,7 +34,7 @@ export default function Timeline({ eid }: { eid: number }) {
   }, [facets, ready]);
 
   const params = {
-    q: dq, type: types, operator: ops, source: source || undefined, flagged, hide_estimated: hideEst,
+    q: dq, type: types, operator: ops, source: source || undefined, flagged, hide_estimated: hideEst, order,
     start: start ? new Date(start + "Z").toISOString() : undefined, end: end ? new Date(end + "Z").toISOString() : undefined,
   };
   const key = JSON.stringify(params);
@@ -76,6 +77,10 @@ export default function Timeline({ eid }: { eid: number }) {
           <input type="datetime-local" value={end} onChange={(e) => setEnd(e.target.value)} title="To (UTC)" />
           <label className="check"><input type="checkbox" checked={flagged} onChange={(e) => setFlagged(e.target.checked)} /> Flagged only</label>
           <label className="check"><input type="checkbox" checked={hideEst} onChange={(e) => setHideEst(e.target.checked)} /> Hide estimated times</label>
+          <select value={order} onChange={(e) => setOrder(e.target.value as "asc" | "desc")} title="Sort order">
+            <option value="asc">Oldest first</option>
+            <option value="desc">Newest first</option>
+          </select>
         </div>
         {facets && (
           <div className="row">
